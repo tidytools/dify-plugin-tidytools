@@ -1,0 +1,38 @@
+identity:
+  author: tidytools
+  name: audio_transcribe
+  label:
+    en_US: Audio Transcribe
+    zh_Hans: 音訊轉錄
+description:
+  human:
+    en_US: Turn one audio or video link (file, YouTube, podcast episode, cloud share) into a transcript with timestamps and SRT subtitles. Runs on your Apify account at $0.006 per started audio minute; failed files are free.
+    zh_Hans: 把一個音訊或影片連結（檔案、YouTube、Podcast 單集、雲端分享）轉成含時間碼的逐字稿與 SRT 字幕。在你的 Apify 帳號執行，每開始一分鐘音訊 $0.006，失敗的檔案免費。
+  llm: Transcribe one public audio or video URL to text with timestamps and SRT subtitles. Returns the transcript text.
+parameters:
+  - name: url
+    type: string
+    required: true
+    form: llm
+    label: {en_US: Audio or video URL, zh_Hans: 音訊或影片網址}
+    human_description:
+      en_US: Public link to an audio or video file, a YouTube video or a cloud share
+      zh_Hans: 音訊或影片檔、YouTube 影片或雲端分享的公開連結
+    llm_description: One public audio or video URL, for example an MP3 file, a YouTube video or a Google Drive share link.
+  - name: language
+    type: string
+    required: false
+    form: llm
+    label: {en_US: Language, zh_Hans: 語言}
+    human_description: {en_US: ISO 639-1 code such as en or de; empty detects it, zh_Hans: ISO 639-1 代碼如 en 或 de；留空自動偵測}
+    llm_description: Optional spoken language as an ISO 639-1 code such as en, es, de, ja or zh. Leave empty to detect it.
+  - name: maxMinutesPerFile
+    type: number
+    required: false
+    form: form
+    min: 1
+    label: {en_US: Maximum minutes, zh_Hans: 最長分鐘數}
+    human_description: {en_US: Skip longer recordings for free (cost limit), zh_Hans: 超過此長度的錄音免費跳過（費用上限）}
+extra:
+  python:
+    source: tools/audio_transcribe.py

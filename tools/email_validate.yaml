@@ -1,0 +1,22 @@
+identity:
+  author: tidytools
+  name: email_validate
+  label:
+    en_US: Email Validation
+    zh_Hans: 電子郵件驗證
+description:
+  human:
+    en_US: Check the syntax, mail servers and risk signals (disposable, role, typo) of one email address. Needs a TidyTools API key.
+    zh_Hans: 檢查單一電子郵件的格式、郵件伺服器與風險訊號（拋棄式、角色信箱、拼字錯誤）。需要 TidyTools API 金鑰。
+  llm: Validate one email address; returns a verdict (valid, risky, invalid, unknown), a score and reasons.
+parameters:
+  - name: email
+    type: string
+    required: true
+    form: llm
+    label: {en_US: Email, zh_Hans: 電子郵件}
+    human_description: {en_US: One email address, zh_Hans: 一個電子郵件地址}
+    llm_description: The email address to validate.
+extra:
+  python:
+    source: tools/email_validate.py

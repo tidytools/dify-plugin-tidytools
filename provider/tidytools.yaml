@@ -5,20 +5,46 @@ identity:
     en_US: TidyTools
     zh_Hans: TidyTools
   description:
-    en_US: Use your own RapidAPI key for TidyTools web data APIs.
-    zh_Hans: 使用自己的 RapidAPI 金鑰呼叫 TidyTools 網頁資料 API。
+    en_US: Use your own Apify API token (recommended; Audio Transcribe and Website Contacts run on your Apify account at the Actors' per-event prices), or a legacy TidyTools API key or RapidAPI key.
+    zh_Hans: 使用自己的 Apify API token（建議；Audio Transcribe 與 Website Contacts 在你的 Apify 帳號按 Actor 的事件價執行），或舊版 TidyTools API 金鑰、RapidAPI 金鑰。
   icon: icon.svg
   tags: [productivity]
 credentials_for_provider:
+  apify_token:
+    type: secret-input
+    required: false
+    label:
+      en_US: Apify API token (recommended)
+      zh_Hans: Apify API token（建議）
+    help:
+      en_US: Recommended. Your token from Apify Console > Settings > API & Integrations (a free Apify account works). Audio Transcribe and Website Contacts run the TidyTools Actors on your Apify account, which pays their per-event prices; failed and empty results are free. Never put the token in a prompt or tool input.
+      zh_Hans: 建議。Apify Console > Settings > API & Integrations 取得的 token（免費 Apify 帳號即可）。Audio Transcribe 與 Website Contacts 會在你的 Apify 帳號執行 TidyTools Actor，按其事件價由你的帳號付費；失敗與沒有結果免費。不要把 token 放進提示詞或工具輸入。
+    url: https://console.apify.com/settings/integrations
+    placeholder:
+      en_US: apify_api_...
+      zh_Hans: apify_api_...
+  tidytools_api_key:
+    type: secret-input
+    required: false
+    label:
+      en_US: TidyTools API key (legacy)
+      zh_Hans: TidyTools API 金鑰（舊版）
+    help:
+      en_US: Legacy, optional. An existing tt_live_... credit key pays per call with credits for every tool but AI Web Extract and Audio Transcribe. When an Apify token is also set, Website Contacts uses the Apify token.
+      zh_Hans: 舊版，選填。既有的 tt_live_... 點數金鑰可按次扣點使用 AI Web Extract 與 Audio Transcribe 以外的工具。同時設了 Apify token 時，Website Contacts 改用 Apify token。
+    url: https://tools.yukai.uk/pricing
+    placeholder:
+      en_US: tt_live_...
+      zh_Hans: tt_live_...
   rapidapi_key:
     type: secret-input
-    required: true
+    required: false
     label:
-      en_US: RapidAPI key
-      zh_Hans: RapidAPI 金鑰
+      en_US: RapidAPI key (legacy)
+      zh_Hans: RapidAPI 金鑰（舊版）
     help:
-      en_US: Subscribe separately to BASIC on each API you use. The key is never a tool parameter.
-      zh_Hans: 每個使用的 API 都要個別訂閱 BASIC；金鑰不是工具參數。
+      en_US: Legacy, optional. Works only with an existing BASIC subscription to each API you use; covers Website Contacts, AI Web Extract and Web to Markdown. Keys are never tool parameters.
+      zh_Hans: 舊版，選填。只在已個別訂閱各 API 的 BASIC 時可用；只適用 Website Contacts、AI Web Extract 與 Web to Markdown。金鑰不是工具參數。
     placeholder:
       en_US: Enter your RapidAPI key
       zh_Hans: 輸入 RapidAPI 金鑰
@@ -26,6 +52,15 @@ extra:
   python:
     source: main.py
 tools:
+  - tools/audio_transcribe.yaml
   - tools/contact.yaml
   - tools/ai_extract.yaml
   - tools/markdown.yaml
+  - tools/screenshot.yaml
+  - tools/pdf.yaml
+  - tools/metadata.yaml
+  - tools/techstack.yaml
+  - tools/email_validate.yaml
+  - tools/company_enrich.yaml
+  - tools/places_search.yaml
+  - tools/domain_whois.yaml

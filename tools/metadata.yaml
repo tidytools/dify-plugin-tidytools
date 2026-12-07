@@ -1,0 +1,33 @@
+identity:
+  author: tidytools
+  name: metadata
+  label:
+    en_US: Link Preview
+    zh_Hans: 連結預覽
+description:
+  human:
+    en_US: Read the title, description, image, favicon and Open Graph tags of a URL. Needs a TidyTools API key.
+    zh_Hans: 讀取網址的標題、描述、圖片、網站圖示與 Open Graph 標籤。需要 TidyTools API 金鑰。
+  llm: Get the link preview metadata (title, description, image, site name) of one URL.
+parameters:
+  - name: url
+    type: string
+    required: true
+    form: llm
+    label: {en_US: URL, zh_Hans: 網址}
+    human_description: {en_US: Link to preview, zh_Hans: 要預覽的連結}
+    llm_description: The URL to preview, such as https://github.com.
+  - name: render
+    type: select
+    required: false
+    form: form
+    default: never
+    options:
+      - {value: never, label: {en_US: HTTP only, zh_Hans: 僅 HTTP}}
+      - {value: auto, label: {en_US: Automatic, zh_Hans: 自動}}
+      - {value: always, label: {en_US: Browser only, zh_Hans: 僅瀏覽器}}
+    label: {en_US: Rendering, zh_Hans: 網頁呈現}
+    human_description: {en_US: Plain HTTP, browser fallback or browser only, zh_Hans: 僅 HTTP、瀏覽器備援或僅瀏覽器}
+extra:
+  python:
+    source: tools/metadata.py

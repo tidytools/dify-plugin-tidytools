@@ -1,0 +1,45 @@
+identity:
+  author: tidytools
+  name: company_enrich
+  label:
+    en_US: Company Enrichment
+    zh_Hans: 公司資料補全
+description:
+  human:
+    en_US: Name, industry, contacts, social profiles, tech stack and DNS of a company from its website or name. Needs a TidyTools API key.
+    zh_Hans: 從公司網站或名稱取得名稱、產業、聯絡方式、社群帳號、技術與 DNS。需要 TidyTools API 金鑰。
+  llm: Return public company facts from a company domain, or from a company name whose website is looked up and verified first.
+parameters:
+  - name: domain
+    type: string
+    required: false
+    form: llm
+    label: {en_US: Website, zh_Hans: 網站}
+    human_description: {en_US: Company domain or website URL, zh_Hans: 公司網域或網站網址}
+    llm_description: Company domain or website URL, such as stripe.com. Give this or name.
+  - name: name
+    type: string
+    required: false
+    form: llm
+    label: {en_US: Company name, zh_Hans: 公司名稱}
+    human_description: {en_US: Used when no website is given, zh_Hans: 未提供網站時使用}
+    llm_description: Company name, used only when no domain is given; its website must carry the same name.
+  - name: country
+    type: string
+    required: false
+    form: llm
+    label: {en_US: Country, zh_Hans: 國家}
+    human_description: {en_US: 2-letter country code for a name lookup, zh_Hans: 以名稱查詢時的 2 碼國家代碼}
+    llm_description: Optional 2-letter country code (such as DE) for a name lookup.
+  - name: maxPages
+    type: number
+    required: false
+    form: form
+    min: 1
+    max: 6
+    default: 4
+    label: {en_US: Maximum pages, zh_Hans: 最多頁數}
+    human_description: {en_US: Pages read per site, home page included, zh_Hans: 每個網站讀取的頁數（含首頁）}
+extra:
+  python:
+    source: tools/company_enrich.py

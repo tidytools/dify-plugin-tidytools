@@ -1,0 +1,56 @@
+identity:
+  author: tidytools
+  name: pdf
+  label:
+    en_US: Web Page to PDF
+    zh_Hans: 網頁轉 PDF
+description:
+  human:
+    en_US: Print one web page to PDF in a real browser. Needs a TidyTools API key.
+    zh_Hans: 以真實瀏覽器將單一網頁列印成 PDF。需要 TidyTools API 金鑰。
+  llm: Render one public web page as a PDF file.
+parameters:
+  - name: url
+    type: string
+    required: true
+    form: llm
+    label: {en_US: Page URL, zh_Hans: 頁面網址}
+    human_description: {en_US: Page URL or domain, zh_Hans: 頁面網址或網域}
+    llm_description: Page URL or domain, such as example.com.
+  - name: paper
+    type: select
+    required: false
+    form: form
+    default: A4
+    options:
+      - {value: A4, label: {en_US: A4, zh_Hans: A4}}
+      - {value: Letter, label: {en_US: Letter, zh_Hans: Letter}}
+      - {value: Legal, label: {en_US: Legal, zh_Hans: Legal}}
+    label: {en_US: Paper, zh_Hans: 紙張}
+    human_description: {en_US: Paper size, zh_Hans: 紙張大小}
+  - name: landscape
+    type: boolean
+    required: false
+    form: form
+    default: false
+    label: {en_US: Landscape, zh_Hans: 橫向}
+    human_description: {en_US: Print in landscape orientation, zh_Hans: 以橫向列印}
+  - name: printBackground
+    type: boolean
+    required: false
+    form: form
+    default: true
+    label: {en_US: Print background, zh_Hans: 列印背景}
+    human_description: {en_US: Print background colors and images, zh_Hans: 列印背景顏色與圖片}
+  - name: delayMs
+    type: number
+    required: false
+    form: form
+    min: 0
+    max: 5000
+    default: 0
+    label: {en_US: Delay (ms), zh_Hans: 延遲（毫秒）}
+    human_description: {en_US: Extra wait after the page has loaded, zh_Hans: 頁面載入後再等待的時間}
+extra:
+  python:
+    source: tools/pdf.py

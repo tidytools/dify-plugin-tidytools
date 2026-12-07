@@ -6,8 +6,8 @@ identity:
     zh_Hans: 網站聯絡資料
 description:
   human:
-    en_US: Find public emails, phone numbers, social profiles and contact pages on a company website.
-    zh_Hans: 尋找公司網站公開的電子郵件、電話、社群帳號與聯絡頁。
+    en_US: Find public emails, phone numbers and social profiles on a company website. With an Apify token it runs on your Apify account at $0.002 per website with a contact found; nothing found is free.
+    zh_Hans: 尋找公司網站公開的電子郵件、電話與社群帳號。使用 Apify token 時在你的 Apify 帳號執行，找到聯絡資料的網站每個 $0.002，找不到免費。
   llm: Extract public contact details from one company website URL or domain.
 parameters:
   - name: url
@@ -35,7 +35,7 @@ parameters:
       - {value: auto, label: {en_US: Automatic, zh_Hans: 自動}}
       - {value: never, label: {en_US: HTTP only, zh_Hans: 僅 HTTP}}
     label: {en_US: Rendering, zh_Hans: 網頁呈現}
-    human_description: {en_US: Browser fallback or HTTP only, zh_Hans: 瀏覽器備援或僅 HTTP}
+    human_description: {en_US: Browser fallback or HTTP only (legacy keys only; the Apify run chooses itself), zh_Hans: 瀏覽器備援或僅 HTTP（僅舊版金鑰；Apify 執行自行判斷）}
 extra:
   python:
     source: tools/contact.py

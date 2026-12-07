@@ -1,33 +1,91 @@
 # TidyTools for Dify
 
-Three tools bring website contacts, structured AI extraction, and page-to-Markdown conversion to Dify Workflows, Chatflows, and Agents. The Marketplace plugin is free; each TidyTools API has its own RapidAPI subscription and quota.
+Audio Transcribe turns an audio or video link into a timestamped transcript with SRT subtitles, and Website Contacts finds the public emails, phones and social profiles of a company website, in Dify Workflows, Chatflows, and Agents. Both run the TidyTools Actors on **your own Apify account** with your Apify API token. The Marketplace plugin is free; your Apify account pays the Actors' published per-event prices. Ten more web data tools remain available to existing TidyTools credit and RapidAPI keys (legacy).
 
 ## Setup and usage
 
-1. Subscribe to BASIC separately for the tools you use: [Website Contact Extractor](https://rapidapi.com/tidytools/api/website-contact-extractor1), [AI Web Data Extractor](https://rapidapi.com/tidytools/api/ai-web-data-extractor-api-any-page-to-structured-json), [Web to Markdown for LLMs](https://rapidapi.com/tidytools/api/web-to-markdown-for-llms). Check the current Pricing and Endpoints tabs.
-2. Install TidyTools in Dify and put your RapidAPI app key into the provider's **RapidAPI key** credential. Never put the key in a prompt or tool input.
-3. Add a tool node to a Workflow or Chatflow, or enable a tool for an Agent. Supply the required URL and optional settings, then inspect the JSON result. Dify needs outbound HTTPS to the three fixed RapidAPI hosts.
+1. Create a free Apify account at [console.apify.com/sign-up](https://console.apify.com/sign-up) (the free plan includes monthly usage credit) and copy your API token from **Apify Console > Settings > API & Integrations**.
+2. Install TidyTools in Dify and put the token into the provider's **Apify API token** credential. Never put a token or key in a prompt or tool input.
+3. Add Audio Transcribe or Website Contacts to a Workflow or Chatflow, or enable it for an Agent. Supply the URL and optional settings, then use the `text` output or the JSON result. Dify needs outbound HTTPS to `api.apify.com`.
 
-**Installation:** the provider settings show one masked `RapidAPI key` field. After saving it, the tool picker lists Website Contacts, AI Web Extract, and Web to Markdown. Requires Dify 1.6.0 or later (AI Web Extract uses an array parameter).
+**Installation:** the provider settings show three optional masked fields: `Apify API token (recommended)`, `TidyTools API key (legacy)` and `RapidAPI key (legacy)`. Saving with all empty, with an Apify token that contains spaces or starts with `tt_`, or with a TidyTools key that does not start with `tt_live_` / `tt_test_`, is refused. The check is local; a wrong token shows as `invalid_credential` on the first run. Requires Dify 1.6.0 or later.
 
-**Example workflow:** Start → Web to Markdown (`url` = `https://example.com`) → End, or feed the tool's `json` output into an LLM node to summarize the page. The run trace shows `success`, `status`, and `data.content`.
+**Example workflow:** Start → Audio Transcribe (`url` = a public MP3 or YouTube link) → LLM node "Summarize this transcript" with the tool's `text` output → End. The run trace shows `success`, `text`, `srt`, `run.consoleUrl` and `_billing`.
+
+### What you pay (Apify token)
+
+Charges are made by Apify to the account that owns the token, at the Actors' current per-event prices (the Actor's Pricing tab on Apify is authoritative; higher Apify plans get tier discounts). The plugin adds nothing.
+
+| Tool | Apify Actor | Charged event | Price (Free and Starter plans) |
+| --- | --- | --- | --- |
+| Audio Transcribe | [tidytools/audio-transcriber](https://apify.com/tidytools/audio-transcriber) | `audio-minute`, per started minute of transcribed audio | $0.006 |
+| Website Contacts | [tidytools/website-contact-extractor](https://apify.com/tidytools/website-contact-extractor) | `site-processed`, per website with at least one email, phone or social profile | $0.002 |
+
+Free: files that cannot be downloaded or contain no speech, files skipped by `maxMinutesPerFile`, websites with nothing found, unreachable websites and invalid input. Each result reports the events Apify counted for the run in `_billing.chargedEventCounts`.
+
+The plugin waits up to 270 seconds for a run. A longer run keeps going in your Apify account and is charged there as usual; the tool then returns `run_timeout` with the run's Apify Console link, where the transcript appears when it finishes. Set `maxMinutesPerFile` to skip long recordings for free.
+
+### Tools with a legacy TidyTools API key and credits per call
+
+Existing `tt_live_...` keys keep working for these tools. When an Apify token is also set, Website Contacts uses the Apify token.
+
+Credits per successful call, from the Worker's price table at release (1 credit = US$0.0001; the pricing page shows the current prices). A call that fails costs nothing.
+
+<!-- credit-routes:start (generated by integrations/tools/gen-credit-routes.mjs from the Worker price table; do not edit) -->
+| Tool | Route | Credits per call (USD) |
+|---|---|---|
+| Website Contacts | `/api/v1/contacts` | 18 ($0.0018) |
+| Web to Markdown | `/api/v1/markdown` | 18 ($0.0018) |
+| Website Screenshot | `/api/v1/screenshot` | 9 ($0.0009) |
+| Web Page to PDF | `/api/v1/pdf` | 23 ($0.0023) |
+| Link Preview | `/api/v1/metadata` | 18 ($0.0018) |
+| Tech Stack Detection | `/api/v1/techstack` | 63 ($0.0063) |
+| Email Validation | `/api/v1/email/validate` | 5 ($0.0005) |
+| Company Enrichment | `/api/v1/company/enrich` | 54 ($0.0054) |
+| Places Search | `/api/v1/places/search` | 9 per place ($0.0009 per place) |
+| Domain WHOIS | `/api/v1/domain/whois` | 18 ($0.0018) |
+<!-- credit-routes:end -->
+
+### Parameters
 
 | Tool | Parameter | Required | Description |
 | --- | --- | --- | --- |
+| Audio Transcribe | `url` | Yes | One public audio or video link: a file up to 2 GB, YouTube, TikTok, Loom, or a public Google Drive, Dropbox or OneDrive share. |
+| Audio Transcribe | `language` | No | ISO 639-1 code such as `en`, `es`, `de`, `ja`; empty detects it. |
+| Audio Transcribe | `maxMinutesPerFile` | No | Skip longer recordings (free `too_large` result). Empty: no limit. |
 | Website Contacts | `url` | Yes | Public company URL or domain. |
-| Website Contacts | `maxPages` | No | 1–8 pages; default 5. |
-| Website Contacts | `render` | No | `auto` browser fallback or `never` HTTP only. |
+| Website Contacts | `maxPages` | No | 1–8 pages; default 5 (sent to the Actor as `maxPagesPerSite`). |
+| Website Contacts | `render` | No | Legacy keys only: `auto` browser fallback or `never` HTTP only. The Apify run picks its own fallback. |
 | AI Web Extract | `url` | Yes | Public HTTP(S) page URL. |
 | AI Web Extract | `fields` | Yes | Array of 1–50 field names, e.g. `["title","summary"]`. |
 | AI Web Extract | `instructions` | No | Additional extraction instructions. |
 | Web to Markdown | `url` | Yes | Page URL or domain. |
 | Web to Markdown | `format` | No | `markdown` or `text`; default `markdown`. |
 | Web to Markdown | `maxChars` | No | Maximum characters, 100–500000; default 12000. |
+| Website Screenshot | `url` | Yes | Page URL or domain. |
+| Website Screenshot | `fullPage`, `format`, `device`, `width`, `height`, `delayMs` | No | Whole page; `png`, `jpeg` or `webp`; device viewport or width 320–1920 × height 200–1920; wait up to 5000 ms. |
+| Web Page to PDF | `url` | Yes | Page URL or domain. |
+| Web Page to PDF | `paper`, `landscape`, `printBackground`, `delayMs` | No | `A4`, `Letter` or `Legal`; orientation; backgrounds; wait up to 5000 ms. |
+| Link Preview | `url` | Yes | The link to preview. |
+| Link Preview | `render` | No | `never` (default, plain HTTP), `auto` or `always` (browser). |
+| Tech Stack Detection | `url` | Yes | Website URL or domain. |
+| Tech Stack Detection | `minConfidence`, `includeEvidence` | No | `medium` or `high`; list the detection signals. |
+| Email Validation | `email` | Yes | One email address (DNS and lists only, no mailbox probe). |
+| Company Enrichment | `domain` or `name` | One of them | Company domain, or a company name whose website must carry the same name. |
+| Company Enrichment | `country`, `maxPages` | No | 2-letter country code for a name lookup; 1–6 pages. |
+| Places Search | `location` | Yes | A city with its country code, such as `Berlin, DE`, or a bounding box. |
+| Places Search | `category`, `name`, `limit`, `requireWebsite`, `requirePhone` | No | Up to 5 comma-separated categories; name filter; 1–25 places (default 10, each charged); only places with a website or phone. |
+| Domain WHOIS | `domain` | Yes | Domain, URL or email address. |
+| Domain WHOIS | `checkAvailability` | No | Also query DNS; default true. |
 
-Each invocation emits one JSON message: `success`, HTTP `status` (0 before a response), and either original API object `data` plus `rows: [data]`, or `error: {code, message}` plus `rows: []`. Contact data can include `primaryEmail`, `primaryPhone`, `emails`, `phones`, `socialProfiles`, `contactPages`; AI extraction can include `data`, `title`, `finalUrl`; Markdown can include `content`, `title`, `nextStartIndex`, `truncated`. These fields are inside the original API object.
+### Results
 
-401 means check the key; 403 means the key is wrong or its RapidAPI app is not subscribed to that API; 422 means the target page failed; 429 means quota or rate limit. Hosts and paths are fixed in `main.py`; redirects are refused so the key cannot be forwarded. Each request carries `User-Agent: tidytools-dify/0.1.0` and `X-TidyTools-Source: dify` for aggregate measurement. See [PRIVACY.md](PRIVACY.md).
+**With an Apify token** each invocation emits one JSON message: `success`, `status`, `data` (the first dataset row of the run, exactly as the Actor wrote it), `rows` (all dataset rows), `run: {id, status, datasetId, consoleUrl}` and `_billing: {paidBy: "apify", chargedEventCounts}`. Audio Transcribe also emits the transcript as a text message first and adds `text` (the transcript) and `srt` (the SRT subtitle file content, when it could be read) to the JSON; `data` has `language`, `durationSeconds`, `billedMinutes`, `segments`, `srtUrl`, `vttUrl`, `txtUrl` and `charged`. Website Contacts `data` has `domain`, `primaryEmail`, `bestEmail`, `emails`, `primaryPhone`, `phones`, `socialProfiles` and `charged`. When the Actor could not process the input (a free row), `success` is false, `error.code` is the row's `errorType` (such as `blocked`, `not_found`, `too_large`) with its message, and `data` holds the row. Run-level errors: `missing_credential` (no Apify token; no network call), `invalid_input` (no URL; no network call), `invalid_credential` (HTTP 401, check the token), `apify_payment_required` (402, the Apify account cannot pay), `apify_forbidden` (403), `rate_limited` (429), `run_failed` (the run ended FAILED, ABORTED or TIMED-OUT; message has the Console link), `run_timeout` (still running after 270 seconds; also emitted as a text message with the Console link) and `network_error`. With only an Apify token, the ten legacy tools return `not_available_with_apify` without a network call.
 
-Source repository: https://github.com/tidytools/dify-plugin-tidytools. Support: tidytools@yukai.uk. Audio transcription and page classification are not included.
+**With a legacy key** each invocation emits one JSON message: `success`, HTTP `status` (0 before a response), and either original API object `data` plus `rows: [data]`, or `error: {code, message}` plus `rows: []`. Calls made with a TidyTools key also carry `_billing: {charged, balance}`: credits charged for this call (0 when the call failed) and the balance left. Contact data can include `primaryEmail`, `primaryPhone`, `emails`, `phones`, `socialProfiles`, `contactPages`; AI extraction can include `data`, `title`, `finalUrl`; Markdown can include `content`, `title`, `nextStartIndex`, `truncated`; Link Preview `title`, `description`, `image`, `siteName`, `favicon`; Tech Stack `technologies`, `categories`, `count`; Email Validation `verdict`, `score`, `reason`, `didYouMean`, `disposable`, `role`; Company Enrichment `name`, `industry`, `primaryEmail`, `socialProfiles`, `techStack`, `domainRegistration`; Places Search `places`, `count`, `available`, `hasMore`; Domain WHOIS `registered`, `availability`, `registrar`, `createdAt`, `expiresAt`, `nameservers`. These fields are inside the original API object. Website Screenshot and Web Page to PDF first emit the image or PDF as a file message (named after the page host), then the JSON message with `bytes`, `contentType`, `title` and `finalUrl` but without the base64 file.
 
-Tested on Dify Community Edition 1.18.0 (self-hosted Docker Compose): package installs, the credential is stored masked, and all three tools run in a Workflow and return the documented JSON envelope.
+With a RapidAPI key: 401 means check the key; 403 means the key is wrong or its RapidAPI app is not subscribed to that API; 429 means quota or rate limit. With a TidyTools key: 401 means check the key; 402 `insufficient_credits` means the balance is too low (the tool also emits a text message with the link to buy credits at https://tools.yukai.uk/pricing, and nothing is charged); 403 means the account is suspended; 429 means rate limit. AI Web Extract with only a TidyTools key returns `not_available_with_credits` without a network call; the eight credit-only tools with only a RapidAPI key return `credits_required` (and a text message with the pricing link) without a network call. In both legacy modes 422 means the target page failed. Hosts and paths are fixed in `main.py` (`api.apify.com` for the Apify token); redirects are refused so a token or key cannot be forwarded. Legacy requests carry `User-Agent: tidytools-dify/0.4.0` and `X-TidyTools-Source: dify` for aggregate measurement; Apify requests carry the same User-Agent only. See [PRIVACY.md](PRIVACY.md).
+
+Source repository: https://github.com/tidytools/dify-plugin-tidytools. Support: tidytools@yukai.uk. Page classification is not included.
+
+Tested on Dify Community Edition 1.18.0 (self-hosted Docker Compose) with version 0.1.0 and a RapidAPI key: package installs, the credential is stored masked, and all three tools run in a Workflow and return the documented JSON envelope. The Apify token path (0.4.0) and the TidyTools key path (0.2.0, 0.3.0) are covered by offline tests; the Actor inputs the 0.4.0 tools send were run against the Actors with the expected charged events.

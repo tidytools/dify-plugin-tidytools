@@ -1,0 +1,80 @@
+identity:
+  author: tidytools
+  name: screenshot
+  label:
+    en_US: Website Screenshot
+    zh_Hans: 網頁截圖
+description:
+  human:
+    en_US: Capture one web page as a PNG, JPEG or WebP image in a real browser. Needs a TidyTools API key.
+    zh_Hans: 以真實瀏覽器將單一網頁截成 PNG、JPEG 或 WebP 圖片。需要 TidyTools API 金鑰。
+  llm: Capture a screenshot of one public web page; returns the image file and its details.
+parameters:
+  - name: url
+    type: string
+    required: true
+    form: llm
+    label: {en_US: Page URL, zh_Hans: 頁面網址}
+    human_description: {en_US: Page URL or domain, zh_Hans: 頁面網址或網域}
+    llm_description: Page URL or domain, such as example.com.
+  - name: fullPage
+    type: boolean
+    required: false
+    form: form
+    default: false
+    label: {en_US: Full page, zh_Hans: 整頁}
+    human_description: {en_US: Capture the whole scrollable page, zh_Hans: 截取可捲動的整個頁面}
+  - name: format
+    type: select
+    required: false
+    form: form
+    default: png
+    options:
+      - {value: png, label: {en_US: PNG, zh_Hans: PNG}}
+      - {value: jpeg, label: {en_US: JPEG, zh_Hans: JPEG}}
+      - {value: webp, label: {en_US: WebP, zh_Hans: WebP}}
+    label: {en_US: Format, zh_Hans: 格式}
+    human_description: {en_US: Image format, zh_Hans: 圖片格式}
+  - name: device
+    type: select
+    required: false
+    form: form
+    default: custom
+    options:
+      - {value: custom, label: {en_US: Custom width and height, zh_Hans: 自訂寬高}}
+      - {value: desktop, label: {en_US: Desktop, zh_Hans: 桌機}}
+      - {value: laptop, label: {en_US: Laptop, zh_Hans: 筆電}}
+      - {value: tablet, label: {en_US: Tablet, zh_Hans: 平板}}
+      - {value: mobile, label: {en_US: Mobile, zh_Hans: 手機}}
+    label: {en_US: Device, zh_Hans: 裝置}
+    human_description: {en_US: Viewport of a typical device, or the width and height below, zh_Hans: 典型裝置的視窗，或下方的寬高}
+  - name: width
+    type: number
+    required: false
+    form: form
+    min: 320
+    max: 1920
+    default: 1280
+    label: {en_US: Width, zh_Hans: 寬度}
+    human_description: {en_US: Viewport width in pixels, zh_Hans: 視窗寬度（像素）}
+  - name: height
+    type: number
+    required: false
+    form: form
+    min: 200
+    max: 1920
+    default: 800
+    label: {en_US: Height, zh_Hans: 高度}
+    human_description: {en_US: Viewport height in pixels, zh_Hans: 視窗高度（像素）}
+  - name: delayMs
+    type: number
+    required: false
+    form: form
+    min: 0
+    max: 5000
+    default: 0
+    label: {en_US: Delay (ms), zh_Hans: 延遲（毫秒）}
+    human_description: {en_US: Extra wait after the page has loaded, zh_Hans: 頁面載入後再等待的時間}
+extra:
+  python:
+    source: tools/screenshot.py

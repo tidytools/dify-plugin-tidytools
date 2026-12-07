@@ -23,6 +23,12 @@ class FakeTool:
     def create_json_message(self, value):
         return value
 
+    def create_text_message(self, text):
+        return {"text": text}
+
+    def create_blob_message(self, blob, meta=None):
+        return {"blob": blob, "meta": meta}
+
 
 sdk.Tool = FakeTool
 sdk.ToolProvider = type("ToolProvider", (), {})
@@ -47,12 +53,14 @@ from tools.markdown import MarkdownTool  # noqa: E402
 
 
 KEY = "fake-secret-rapidapi-key"
+TT_KEY = "tt_test_" + "f" * 32
 
 
 class Response(io.BytesIO):
-    def __init__(self, status, payload):
+    def __init__(self, status, payload, headers=None):
         super().__init__(json.dumps(payload).encode("utf-8"))
         self.status = status
+        self.headers = headers or {}
 
 
 class ToolsTest(unittest.TestCase):
@@ -119,7 +127,7 @@ class ToolsTest(unittest.TestCase):
     def test_every_tool_has_fixed_source_marker(self):
         for cls in (ContactTool, AiExtractTool, MarkdownTool):
             _, request = self.invoke(cls, {"url": "example.com", "source": "attacker"})
-            self.assertEqual(request.get_header("User-agent"), "tidytools-dify/0.1.0")
+            self.assertEqual(request.get_header("User-agent"), f"tidytools-dify/{main.PLUGIN_VERSION}")
             self.assertEqual(request.get_header("X-tidytools-source"), "dify")
             self.assertNotIn("source", json.loads(request.data))
 
@@ -163,6 +171,109 @@ class ToolsTest(unittest.TestCase):
             result = main.call_api("contact", {"url": "example.com"}, {})
         opener.assert_not_called()
         self.assertEqual(result["error"]["code"], "missing_credential")
+
+    # TidyTools credit keys (tt_...) -> https://tools.yukai.uk/api/v1/*
+
+    def invoke_credits(self, cls, credentials=None, response=None, error=None):
+        tool = cls()
+        tool.runtime = types.SimpleNamespace(credentials=credentials or {"tidytools_api_key": TT_KEY})
+        if response is None and error is None:
+            response = Response(200, {"success": True, "url": "https://example.com"},
+                                {"x-credits-charged": "9", "x-credits-balance": "49991"})
+        mock = {"side_effect": error} if error is not None else {"return_value": response}
+        with patch.object(main, "_open", **mock) as opener:
+            messages = list(tool._invoke({"url": "https://example.com"}))
+        return messages, (opener.call_args.args[0] if opener.called else None)
+
+    def test_credit_key_uses_bearer_and_own_host(self):
+        for cls, path in ((MarkdownTool, "/api/v1/markdown"), (ContactTool, "/api/v1/contacts")):
+            messages, request = self.invoke_credits(cls)
+            self.assertEqual(request.full_url, "https://tools.yukai.uk" + path)
+            self.assertEqual(request.get_header("Authorization"), "Bearer " + TT_KEY)
+            self.assertIsNone(request.get_header("X-rapidapi-key"))
+            self.assertIsNone(request.get_header("X-rapidapi-host"))
+            self.assertEqual(request.get_header("X-tidytools-source"), "dify")
+            self.assertTrue(messages[-1]["success"])
+
+    def test_credit_key_wins_over_rapidapi_key(self):
+        _, request = self.invoke_credits(MarkdownTool, {"tidytools_api_key": TT_KEY, "rapidapi_key": KEY})
+        self.assertEqual(request.host, "tools.yukai.uk")
+        self.assertIsNone(request.get_header("X-rapidapi-key"))
+
+    def test_rapidapi_only_still_uses_rapidapi(self):
+        _, request = self.invoke_credits(MarkdownTool, {"tidytools_api_key": "  ", "rapidapi_key": KEY})
+        self.assertEqual(request.host, main.HOSTS["markdown"])
+        self.assertIsNone(request.get_header("Authorization"))
+
+    def test_success_adds_billing_from_headers(self):
+        messages, _ = self.invoke_credits(ContactTool)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(messages[0]["_billing"], {"charged": 9, "balance": 49991})
+        self.assertNotIn("_billing", messages[0]["data"])
+
+    def test_rapidapi_result_has_no_billing(self):
+        result, _ = self.invoke(ContactTool, {"url": "example.com"})
+        self.assertNotIn("_billing", result)
+
+    def test_target_failure_reports_zero_charge(self):
+        error = HTTPError("https://tools.yukai.uk/api/v1/markdown", 422, "failure",
+                          {"x-credits-charged": "0", "x-credits-balance": "50000"}, io.BytesIO(b"{}"))
+        messages, _ = self.invoke_credits(MarkdownTool, error=error)
+        self.assertEqual(messages[-1]["error"]["code"], "target_failed")
+        self.assertEqual(messages[-1]["_billing"], {"charged": 0, "balance": 50000})
+
+    def test_402_insufficient_credits_text_and_pricing_link(self):
+        body = {"success": False, "error": {"code": "insufficient_credits", "message": "echo " + TT_KEY}}
+        error = HTTPError("https://tools.yukai.uk/api/v1/markdown", 402, "Payment Required", {},
+                          io.BytesIO(json.dumps(body).encode()))
+        messages, _ = self.invoke_credits(MarkdownTool, error=error)
+        self.assertEqual(len(messages), 2)
+        self.assertIn("https://tools.yukai.uk/pricing", messages[0]["text"])
+        self.assertEqual(messages[1]["status"], 402)
+        self.assertEqual(messages[1]["error"]["code"], "insufficient_credits")
+        self.assertIn("https://tools.yukai.uk/pricing", messages[1]["error"]["message"])
+        self.assertEqual(messages[1]["rows"], [])
+        self.assertNotIn(TT_KEY, json.dumps(messages))
+
+    def test_credit_errors_name_the_credit_key(self):
+        for status, code in ((401, "invalid_credential"), (403, "account_suspended"), (429, "rate_limited")):
+            error = HTTPError("https://tools.yukai.uk/api/v1/contacts", status, "failure", {}, io.BytesIO(b"{}"))
+            messages, _ = self.invoke_credits(ContactTool, error=error)
+            self.assertEqual(messages[-1]["error"]["code"], code)
+            self.assertNotIn("RapidAPI", messages[-1]["error"]["message"])
+
+    def test_ai_extract_without_credit_route(self):
+        messages, request = self.invoke_credits(AiExtractTool)
+        self.assertIsNone(request)
+        self.assertEqual(messages[-1]["error"]["code"], "not_available_with_credits")
+        self.assertIn("RapidAPI", messages[-1]["error"]["message"])
+        # With both keys, AI Web Extract keeps working through RapidAPI.
+        _, request = self.invoke_credits(AiExtractTool, {"tidytools_api_key": TT_KEY, "rapidapi_key": KEY})
+        self.assertEqual(request.host, main.HOSTS["ai_extract"])
+
+    def test_credit_key_never_in_success(self):
+        response = Response(200, {"success": True, "note": "echo " + TT_KEY}, {"x-credits-charged": "9"})
+        messages, _ = self.invoke_credits(MarkdownTool, response=response)
+        self.assertNotIn(TT_KEY, json.dumps(messages))
+        self.assertEqual(messages[0]["_billing"], {"charged": 9, "balance": None})
+
+    def test_provider_validation(self):
+        provider = main.TidyToolsProvider()
+        for credentials in ({}, {"rapidapi_key": "", "tidytools_api_key": "  "}, None):
+            with self.assertRaises(ValueError):
+                provider._validate_credentials(credentials)
+        with self.assertRaises(ValueError):
+            provider._validate_credentials({"tidytools_api_key": "sk-not-a-tidytools-key"})
+        provider._validate_credentials({"rapidapi_key": KEY})
+        provider._validate_credentials({"tidytools_api_key": TT_KEY})
+        provider._validate_credentials({"tidytools_api_key": TT_KEY, "rapidapi_key": KEY})
+
+    def test_provider_yaml_credentials_optional(self):
+        provider_yaml = (ROOT / "provider" / "tidytools.yaml").read_text(encoding="utf-8")
+        for name in ("apify_token:", "tidytools_api_key:", "rapidapi_key:"):
+            block = provider_yaml.split(name, 1)[1].split("label:", 1)[0]
+            self.assertIn("type: secret-input", block)
+            self.assertIn("required: false", block)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,59 @@
+identity:
+  author: tidytools
+  name: places_search
+  label:
+    en_US: Places Search
+    zh_Hans: 地點搜尋
+description:
+  human:
+    en_US: List businesses in a city by category, with address, phone and website (Overture Maps data). Needs a TidyTools API key.
+    zh_Hans: 依類別列出城市內的商家，含地址、電話與網站（Overture Maps 資料）。需要 TidyTools API 金鑰。
+  llm: Search businesses in a city or bounding box, optionally by category and name; each returned place is charged.
+parameters:
+  - name: location
+    type: string
+    required: true
+    form: llm
+    label: {en_US: Location, zh_Hans: 地點}
+    human_description: {en_US: City with its country code, zh_Hans: 城市與國家代碼}
+    llm_description: A city with its 2-letter country code such as "Berlin, DE", or a bounding box "west,south,east,north".
+  - name: category
+    type: string
+    required: false
+    form: llm
+    label: {en_US: Categories, zh_Hans: 類別}
+    human_description: {en_US: Up to 5, comma-separated, zh_Hans: 最多 5 個，以逗號分隔}
+    llm_description: Optional business categories, comma-separated, such as "dentist, bakery".
+  - name: name
+    type: string
+    required: false
+    form: llm
+    label: {en_US: Name contains, zh_Hans: 名稱包含}
+    human_description: {en_US: Only places whose name contains this text, zh_Hans: 只列名稱包含此文字的地點}
+    llm_description: Optional text the place name must contain.
+  - name: limit
+    type: number
+    required: false
+    form: form
+    min: 1
+    max: 25
+    default: 10
+    label: {en_US: Limit, zh_Hans: 數量上限}
+    human_description: {en_US: Most places per call (each is charged), zh_Hans: 每次最多地點數（每筆計費）}
+  - name: requireWebsite
+    type: boolean
+    required: false
+    form: form
+    default: false
+    label: {en_US: Require website, zh_Hans: 必須有網站}
+    human_description: {en_US: Only places with a website, zh_Hans: 只列有網站的地點}
+  - name: requirePhone
+    type: boolean
+    required: false
+    form: form
+    default: false
+    label: {en_US: Require phone, zh_Hans: 必須有電話}
+    human_description: {en_US: Only places with a phone number, zh_Hans: 只列有電話的地點}
+extra:
+  python:
+    source: tools/places_search.py

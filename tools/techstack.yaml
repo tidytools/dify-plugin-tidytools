@@ -1,0 +1,39 @@
+identity:
+  author: tidytools
+  name: techstack
+  label:
+    en_US: Tech Stack Detection
+    zh_Hans: 網站技術偵測
+description:
+  human:
+    en_US: Detect the CMS, frameworks, analytics, hosting and other technologies of a website. Needs a TidyTools API key.
+    zh_Hans: 偵測網站使用的 CMS、框架、分析工具、主機等技術。需要 TidyTools API 金鑰。
+  llm: Detect the technologies one website uses, with categories and evidence.
+parameters:
+  - name: url
+    type: string
+    required: true
+    form: llm
+    label: {en_US: Website, zh_Hans: 網站}
+    human_description: {en_US: Website URL or domain, zh_Hans: 網站網址或網域}
+    llm_description: Website URL or domain, such as shopify.com.
+  - name: minConfidence
+    type: select
+    required: false
+    form: form
+    default: medium
+    options:
+      - {value: medium, label: {en_US: Medium, zh_Hans: 中}}
+      - {value: high, label: {en_US: High, zh_Hans: 高}}
+    label: {en_US: Minimum confidence, zh_Hans: 最低信心}
+    human_description: {en_US: Leave out weaker detections, zh_Hans: 排除較弱的偵測結果}
+  - name: includeEvidence
+    type: boolean
+    required: false
+    form: form
+    default: true
+    label: {en_US: Include evidence, zh_Hans: 附上依據}
+    human_description: {en_US: List the signals each technology was detected from, zh_Hans: 列出每項技術的偵測依據}
+extra:
+  python:
+    source: tools/techstack.py

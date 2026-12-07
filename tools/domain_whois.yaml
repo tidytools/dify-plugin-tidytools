@@ -1,0 +1,29 @@
+identity:
+  author: tidytools
+  name: domain_whois
+  label:
+    en_US: Domain WHOIS
+    zh_Hans: 網域 WHOIS
+description:
+  human:
+    en_US: Registrar, creation and expiry dates, status and nameservers of a domain (RDAP, WHOIS fallback). Needs a TidyTools API key.
+    zh_Hans: 網域的註冊商、建立與到期日、狀態與名稱伺服器（RDAP，備援 WHOIS）。需要 TidyTools API 金鑰。
+  llm: Look up the public registration record of one domain and whether it is registered.
+parameters:
+  - name: domain
+    type: string
+    required: true
+    form: llm
+    label: {en_US: Domain, zh_Hans: 網域}
+    human_description: {en_US: Domain, URL or email address, zh_Hans: 網域、網址或電子郵件}
+    llm_description: A domain such as example.com (a URL or email address also works).
+  - name: checkAvailability
+    type: boolean
+    required: false
+    form: form
+    default: true
+    label: {en_US: Check availability, zh_Hans: 檢查是否可註冊}
+    human_description: {en_US: Also query DNS to tell a likely available domain, zh_Hans: 同時查 DNS 以判斷是否可能可註冊}
+extra:
+  python:
+    source: tools/domain_whois.py
